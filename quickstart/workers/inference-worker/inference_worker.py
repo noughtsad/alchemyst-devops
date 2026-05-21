@@ -22,6 +22,25 @@ gguf_file = "Qwen3-0.6B-Q8_0.gguf"
 tokenizer = AutoTokenizer.from_pretrained(model_id, gguf_file=gguf_file)
 model = AutoModelForCausalLM.from_pretrained(model_id, gguf_file=gguf_file)
 
+
+def clean_response(text: str) -> str:
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+    # Remove common "thinking out loud" lead-ins if the model emits them.
+    while True:
+        updated = re.sub(
+            r"^(?:Okay|First|Hmm|Let me|I should|I need to|I remember|But wait|So)\b.*?(?:\n\n|(?<=[.!?])\s+)",
+            "",
+            text,
+            count=1,
+            flags=re.DOTALL,
+        ).strip()
+        if updated == text:
+            break
+        text = updated
+
+    return text.strip()
+
 # 3. Run inference
 def run_inference_handler(payload: Dict[str, str | List[Dict[str, Any]]]) -> Dict[str, Any]:
     messages = payload.get("messages", [])
@@ -31,8 +50,10 @@ def run_inference_handler(payload: Dict[str, str | List[Dict[str, Any]]]) -> Dic
     system_message = {
         "role": "system",
         "content": (
-            "You are a helpful assistant. Answer the user directly and concisely. "
-            "Do not output <think> tags, hidden reasoning, or step-by-step internal thoughts. "
+            "You are a helpful assistant. Answer the user directly in 2 to 4 sentences. "
+            "Start with the answer itself, not commentary about your process. "
+            "Do not output <think> tags, hidden reasoning, or phrases like "
+            "'I should', 'let me', 'I remember', 'but wait', or similar internal narration. "
             "Return only the final answer."
         ),
     }
@@ -44,19 +65,14 @@ def run_inference_handler(payload: Dict[str, str | List[Dict[str, Any]]]) -> Dic
 
     output = model.generate(
         **inputs,
-        max_new_tokens=120,
+        max_new_tokens=96,
         eos_token_id=tokenizer.eos_token_id,
         pad_token_id=tokenizer.eos_token_id,
-        do_sample=True,
-        temperature=0.7,
-        top_p=0.8,
-        repetition_penalty=1.1,
+        do_sample=False,
+        repetition_penalty=1.08,
     )
     generated_tokens = output[0][inputs["input_ids"].shape[-1]:]
-    result = tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
-    result = re.sub(r"<think>.*?</think>", "", result, flags=re.DOTALL).strip()
-    if result.startswith("<think>"):
-        result = result.split("\n\n", 1)[-1].strip()
+    result = clean_response(tokenizer.decode(generated_tokens, skip_special_tokens=True))
 
     print(result, flush=True)
 
