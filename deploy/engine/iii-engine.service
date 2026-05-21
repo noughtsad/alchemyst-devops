@@ -1,0 +1,31 @@
+[Unit]
+Description=iii Engine — Distributed Worker Orchestrator
+Documentation=https://iii.dev/docs/using-iii/engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=devops
+Group=devops
+WorkingDirectory=/opt/iii
+
+# iii CLI may be installed to ~/.local/bin or /usr/local/bin
+ExecStart=/bin/bash -c 'export PATH=/home/devops/.local/bin:/home/devops/.iii/bin:/usr/local/bin:$PATH && iii --config /opt/iii/config.yaml'
+
+# Restart policy: always restart; back off after repeated failures
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# Logging to systemd journal
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=iii-engine
+
+# Resource limits
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

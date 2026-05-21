@@ -1,0 +1,32 @@
+[Unit]
+Description=iii Caller Worker — TypeScript (HTTP trigger + RPC fan-out)
+Documentation=https://iii.dev/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=devops
+Group=devops
+WorkingDirectory=/opt/caller-worker
+
+# III_URL: WebSocket URL of the iii engine (ENGINE_INTERNAL_IP replaced by setup.sh)
+Environment=III_URL=ws://ENGINE_INTERNAL_IP:49134
+Environment=NODE_ENV=production
+
+# Run worker.ts directly with tsx (no build step needed)
+ExecStart=/usr/bin/npx tsx src/worker.ts
+
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=caller-worker
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

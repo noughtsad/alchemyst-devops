@@ -1,0 +1,53 @@
+# iii Engine — Production Configuration
+# Docs: https://iii.dev/docs/using-iii/engine
+#
+# IMPORTANT: host is 0.0.0.0 so the engine accepts connections from all
+# interfaces (workers on private subnet connect via internal IP).
+# There are no worker_path entries — workers connect remotely via WebSocket.
+
+workers:
+  # Observability: traces, metrics, logs (exported to memory/journal)
+  - name: iii-observability
+    config:
+      enabled: true
+      service_name: iii-inference
+      exporter: memory
+      memory_max_spans: 10000
+      metrics_enabled: true
+      metrics_exporter: memory
+      logs_enabled: true
+      logs_exporter: memory
+      logs_console_output: true
+      sampling_ratio: 1.0
+
+  # Internal message queue (built-in; no Redis needed for this scale)
+  - name: iii-queue
+    config:
+      adapter:
+        name: builtin
+
+  # Persistent key-value state store (file-based on /opt/iii/data/)
+  - name: iii-state
+    config:
+      adapter:
+        name: kv
+        config:
+          store_method: file_based
+          file_path: /opt/iii/data/state_store.db
+
+  # HTTP server — public-facing API gateway on port 3111
+  - name: iii-http
+    config:
+      port: 3111
+      host: 0.0.0.0          # Accept connections from anywhere (firewall restricts externally)
+      default_timeout: 120000 # 120s — generous for LLM inference
+      concurrency_request_limit: 64
+      cors:
+        allowed_origins:
+          - '*'
+        allowed_methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS

@@ -1,0 +1,19 @@
+# =============================================================================
+# terraform.tfvars.example
+# Copy this file to terraform.tfvars and fill in your values:
+#   cp terraform.tfvars.example terraform.tfvars
+# =============================================================================
+
+# Your GCP project ID (required)
+project_id = "my-gcp-project-id"
+
+# Region and zone (defaults shown, override if needed)
+# region = "asia-south1"
+# zone   = "asia-south1-a"
+
+# SSH username for VM access (default: "devops")
+# ssh_user = "devops"
+
+# Paste your SSH public key contents here (required)
+# Generate one with: ssh-keygen -t rsa -b 4096 -C "devops@iii"
+ssh_public_key = "ssh-rsa AAAA...your-key-here... user@host"

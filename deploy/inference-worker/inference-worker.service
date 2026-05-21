@@ -1,0 +1,34 @@
+[Unit]
+Description=iii Inference Worker — Python (gemma-3-270m)
+Documentation=https://iii.dev/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=devops
+Group=devops
+WorkingDirectory=/opt/inference-worker
+
+# III_URL: WebSocket URL of the iii engine (ENGINE_INTERNAL_IP replaced by setup.sh)
+Environment=III_URL=ws://ENGINE_INTERNAL_IP:49134
+
+# Run inside the virtual environment
+ExecStart=/opt/inference-worker/venv/bin/python -u inference_worker.py
+
+# Longer restart delay — model loading takes 30–60 seconds on first start
+Restart=always
+RestartSec=15
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=inference-worker
+
+# Memory limit — gemma-3-270m Q8 needs ~1.5 GB; keep headroom for Python overhead
+MemoryMax=4G
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
