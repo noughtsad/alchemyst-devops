@@ -24,7 +24,11 @@ model = AutoModelForCausalLM.from_pretrained(model_id, gguf_file=gguf_file)
 
 
 def clean_response(text: str) -> str:
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+    # Strip complete <think>...</think> blocks
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    # Strip unclosed <think> blocks (model was truncated mid-reasoning)
+    text = re.sub(r"<think>.*", "", text, flags=re.DOTALL)
+    text = text.strip()
 
     # Remove common "thinking out loud" lead-ins if the model emits them.
     while True:
@@ -65,7 +69,7 @@ def run_inference_handler(payload: Dict[str, str | List[Dict[str, Any]]]) -> Dic
 
     output = model.generate(
         **inputs,
-        max_new_tokens=96,
+        max_new_tokens=512,
         eos_token_id=tokenizer.eos_token_id,
         pad_token_id=tokenizer.eos_token_id,
         do_sample=False,

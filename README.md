@@ -4,6 +4,26 @@ Deploy the `quickstart` LLM inference project across multiple GCP VMs in a priva
 
 ---
 
+## ⚡ Live Demo — Test Right Now
+
+The infrastructure is **currently deployed** on GCP (`asia-south1-a`). You can hit the live endpoint immediately:
+
+```bash
+curl -X POST http://35.244.27.142:3111/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"messages": [{"role": "user", "content": "What is quantum computing?"}]}'
+```
+
+**Sample response:**
+
+```json
+{"result":{"response":"Quantum computing uses qubits that can exist as both 0 and 1 simultaneously, allowing it to solve complex problems faster than classical computers. Unlike classical bits, which are either 0 or 1, quantum bits (qubits) enable parallel processing, making quantum computers highly efficient for specific tasks like cryptography or optimization. However, building and maintaining qubits remains challenging due to quantum errors and decoherence."}}
+```
+
+> **Note:** If the endpoint is unavailable (GCP billing paused, etc.), follow the [Redeploy from Scratch](#redeploy-from-scratch) steps below to spin up a fresh stack.
+
+---
+
 ## Architecture
 
 ```
@@ -167,27 +187,21 @@ This script will:
 
 ### Step 5 — Test the API
 
+If you used an existing deployment, substitute the IP from Terraform outputs. If you deployed fresh:
+
 ```bash
+# Get the engine IP from Terraform outputs
 ENGINE_IP=$(cd terraform && terraform output -raw engine_public_ip)
 
 curl -X POST http://${ENGINE_IP}:3111/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -d '{
-    "messages": [
-      {"role": "user", "content": "What is quantum computing?"}
-    ]
-  }'
+  -d '{"messages": [{"role": "user", "content": "What is quantum computing?"}]}'
 ```
 
 **Sample Response:**
 
 ```json
-{
-  "result": {
-    "Quantum computing is a type of computation that uses quantum-mechanical phenomena...": "...",
-    "success": "You've connected two workers and they're interoperating seamlessly, now let's add a few more workers to expand this project's functionality."
-  }
-}
+{"result":{"response":"Quantum computing uses qubits that can exist as both 0 and 1 simultaneously, allowing it to solve complex problems faster than classical computers. Unlike classical bits, which are either 0 or 1, quantum bits (qubits) enable parallel processing, making quantum computers highly efficient for specific tasks like cryptography or optimization. However, building and maintaining qubits remains challenging due to quantum errors and decoherence."}}
 ```
 
 ---

@@ -62,11 +62,7 @@ iii.registerFunction(
         timeoutMs: 120000,
       });
 
-      return {
-        response: result,
-        success:
-          "You've connected two workers and they're interoperating seamlessly, now let's add a few more workers to expand this project's functionality.",
-      };
+      return { response: result };
     } catch (error) {
       const errorMessage = toErrorMessage(error);
       logger.error(`inference::run_inference failed: ${errorMessage}`);
